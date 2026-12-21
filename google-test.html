@@ -1,0 +1,71 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://sheets.googleapis.com https://www.googleapis.com; base-uri 'none'; form-action 'none'">
+<title>Google 저장 테스트 | FM 안전보건</title>
+<style>body{font:15px/1.65 system-ui,sans-serif;color:#163549;background:#f3f6f8;margin:0 auto;max-width:920px;padding:18px;word-break:keep-all}header,section{border-radius:14px;padding:20px;margin:14px 0;background:white;border:1px solid #dde6ec}header{background:#102f43;color:white}h1,h2,p{margin:6px 0}h1{font-size:24px}h2{font-size:18px}small{color:#7fe2cb;letter-spacing:1px}a{color:#006959}button,input,select{font:inherit;border:1px solid #bfcfd6;background:white;color:inherit;padding:7px 10px;border-radius:7px;max-width:100%;box-sizing:border-box;margin:4px 0}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}.primary{background:#006b61;color:white;border-color:#006b61}summary{cursor:pointer;font-weight:700}input{width:100%}#msg{position:sticky;top:0;background:#e0f5ed;color:#104b40;padding:12px;z-index:1;border-left:4px solid #007665}label{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ecf0f2;gap:8px}select{min-width:125px}b{color:#007367}code{overflow-wrap:anywhere}ol{padding-left:22px}</style>
+<a href="./">← 안전보건 이행관리</a>
+<header><small>FM SAFETY · TEST</small><h1>개인 Google 계정 저장 테스트</h1>가상 사업장 1곳 · 2026년 12월 · 15개 항목<br>실제 관리대장을 읽거나 변경하지 않습니다. 새로 열면 테스트 파일을 다시 연결하세요.</header>
+<section><h2>① Google Drive 동기화 폴더로 시작</h2>
+<p><a href="https://www.google.com/drive/download/" target="_blank" rel="noopener">데스크톱용 Drive</a>에서 개인 계정으로 로그인한 뒤 내 드라이브 안에 빈 테스트 폴더를 만드세요. 아래에서 폴더를 선택하면 전용 파일을 만들거나 기존 테스트를 불러옵니다.</p>
+<button class="primary" id="folder">테스트 폴더 선택</button>
+<p>동기화 완료 여부는 데스크톱용 Drive에서 확인하세요. 폴더 선택이 지원되지 않으면 PC용 Chrome에서 열어 주세요.</p></section>
+<section><details><summary>② Google 스프레드시트에 직접 연결 · 선택 사항</summary>
+<ol><li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud 프로젝트</a>를 만든 후 같은 프로젝트에서 <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Drive API</a>와 <a href="https://console.cloud.google.com/apis/library/sheets.googleapis.com" target="_blank" rel="noopener">Sheets API</a>를 사용 설정하세요.</li>
+<li>Google Auth Platform에서 앱 정보를 입력하고 <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">대상</a>을 외부 테스트로 설정해 본인 Gmail을 테스트 사용자에 추가하세요. 데이터 액세스 범위는 <code>https://www.googleapis.com/auth/drive.file</code>만 사용합니다.</li>
+<li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">클라이언트</a>에서 웹 애플리케이션을 만들고 승인된 JavaScript 원본에 <code>https://prajnakwon.github.io</code>를 등록하세요.</li>
+<li>웹 클라이언트 ID만 아래에 입력하세요. 비밀번호와 클라이언트 보안 비밀은 입력하지 마세요. 연결 시 전용 시트가 없으면 새 파일을 만듭니다.</li></ol>
+<input aria-label="웹 클라이언트 ID" id="cid" autocomplete="off" placeholder="…apps.googleusercontent.com">
+<button id="connect">Google 연결 및 테스트 시트 열기</button> <a id="link" hidden target="_blank" rel="noopener">시트 보기</a></details></section>
+<div id="msg" role="status">두 방법 중 하나만 선택하세요. 저장 위치는 서로 연동되지 않습니다.</div>
+<section><h2>가상 사업장 A · <b id="score"></b></h2>
+<p>연결 후 상태를 바꾸면 자동 저장합니다. 저장 완료 후 다시 불러와 확인하세요. 같은 파일은 한 번에 한 기기에서만 수정하세요.</p>
+<button id="reload" disabled>다시 불러오기</button> <button id="retry" disabled>저장 재시도</button> <button id="off" disabled>연결 종료</button>
+<div id="rows"></div></section>
+<script>
+'use strict';
+const items=[["R01","정기위험성평가"],["R02","TBM(안전점검회의)"],["R03","중대재해훈련"],["R04","정기 안전교육"],["R05","신규채용 시 안전교육"],["R06","MSDS 교육"],["R07","신규입사자 건강관리 서류"],["R08","보안 건강진단"],["R09","미화·주차 일반건강진단"],["R10","건강검진 관리대장"],["R11","일일 혈압측정일지"],["R12","보호구 지급대장"],["R13","보호구 점검대장"],["R14","공도구 점검표"],["R15","관리감독자 순회점검표"]], states=['자료 제출 필요','완료','미이행','증빙대기','해당없음','기한미도래'], $=id=>document.getElementById(id), title='FM-Safety-Test-v1', fileName=title+'.json',scope='https://www.googleapis.com/auth/drive.file';
+let store=null,busy=false,dirty=false,previous='',token='',session=0;
+const say=t=>$('msg').textContent=t;
+function lock(on){busy=on;for(const id of ['folder','connect','cid'])$(id).disabled=on||!!store;
+for(const id of ['reload','retry','off'])$(id).disabled=on||!store;
+document.querySelectorAll('select').forEach(s=>s.disabled=on||!store)}
+const initial=()=>items.map(()=>states[0]);
+function values(){return items.map((x,i)=>$('s'+i).value)}
+function validate(v){if(!Array.isArray(v)||v.length!==15||v.some(s=>!states.includes(s)))throw Error('테스트 파일 형식이 다릅니다. 원본을 보존하고 별도 폴더를 사용하세요.');return v}
+function score(){let v=values();$('score').textContent='완료 '+v.filter(s=>s==='완료').length+' / 15'}
+function show(v){validate(v).forEach((s,i)=>$('s'+i).value=s);previous=JSON.stringify(v);dirty=false;score()}
+$('rows').innerHTML=items.map(([id,t],i)=>'<label>'+id+' '+t+'<select id="s'+i+'">'+states.map(s=>'<option>'+s+'</option>').join('')+'</select></label>').join('');
+async function run(fn){if(busy)return;lock(true);try{await fn()}catch(e){say(e.name==='AbortError'?'선택을 취소했습니다.':(dirty?'저장 미확인 · ':'')+e.message);if(!store)token=''}finally{lock(false)}}
+function attached(s,v){show(v);store=s;say(s.name+' 연결 완료 · 상태를 변경해 보세요.')}
+function save(){return run(async()=>{dirty=true;score();say('변경 확인 중…');let v=values(),old=await store.read();if(JSON.stringify(old)!==previous&&JSON.stringify(old)!==JSON.stringify(v))throw Error('다른 변경이 있습니다. 다시 불러온 뒤 수정하세요.');await store.write(v);if(JSON.stringify(await store.read())!==JSON.stringify(v))throw Error('저장 결과가 일치하지 않습니다.');show(v);say(store.name+' 저장 및 재확인 완료 · '+new Date().toLocaleTimeString('ko-KR')+store.note)})}
+$('rows').onchange=save;$('retry').onclick=save;
+$('reload').onclick=()=>run(async()=>{if(dirty&&!confirm('저장되지 않은 수정을 취소하고 다시 불러올까요?'))return;show(await store.read());say(store.name+' 불러오기 완료')});
+$('off').onclick=()=>{if(dirty&&!confirm('저장되지 않은 수정을 취소하고 종료할까요?'))return;store=null;token='';session++;$('link').hidden=true;$('link').removeAttribute('href');show(initial());lock(false);say('연결 종료 · 저장 파일과 Google 계정의 승인 내역은 유지됩니다.')};
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
+$('folder').onclick=()=>run(async()=>{
+if(!window.showDirectoryPicker)throw Error('폴더 선택을 지원하는 PC용 Chrome에서 열어 주세요.');
+let dir=await window.showDirectoryPicker({mode:'readwrite'}),f,fresh=false;
+try{f=await dir.getFileHandle(fileName)}catch(e){if(e.name!=='NotFoundError')throw e;f=await dir.getFileHandle(fileName,{create:true});fresh=true}
+const s={name:'폴더 파일',note:' · Drive 동기화는 별도 확인',read:async()=>{let o=JSON.parse(await (await f.getFile()).text());if(o.type!==title)throw Error('전용 테스트 파일이 아닙니다.');return validate(o.status)},write:async v=>{let w=await f.createWritable();await w.write(JSON.stringify({type:title,status:v}));await w.close()}};
+if(fresh&&!(await f.getFile()).size)await s.write(initial());attached(s,await s.read())});
+const sheets='https://sheets.googleapis.com/v4/spreadsheets',drive='https://www.googleapis.com/drive/v3/files';
+async function api(url,body,method='POST'){const r=await fetch(url,{method:body?method:'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error'});if(!r.ok)throw Error(r.status===401?'인증이 만료됐습니다. 연결 종료 후 다시 로그인하세요.':'Google 요청 오류 '+r.status+' · API 설정 및 파일 권한을 확인하세요.');return r.json()}
+async function openSheet(){
+let q="trashed=false and mimeType='application/vnd.google-apps.spreadsheet' and appProperties has { key='fmTrial' and value='v1' }",files=(await api(drive+'?fields=files(id)&q='+encodeURIComponent(q))).files;
+if(files.length>1)throw Error('테스트 시트가 여러 개라서 자동 선택하지 않았습니다.');
+let id=files[0]?.id;
+const make=v=>[[title,'가상 사업장 A','2026-12'],...items.map((x,i)=>[...x,v[i]])];
+if(!id){
+let created=await api(sheets,{properties:{title},sheets:[{properties:{title:'Test'},data:[{rowData:make(initial()).map(row=>({values:row.map(stringValue=>({userEnteredValue:{stringValue}}))}))}]}]});
+id=created.spreadsheetId;await api(drive+'/'+encodeURIComponent(id),{appProperties:{fmTrial:'v1'}},'PATCH')}
+let url=sheets+'/'+encodeURIComponent(id)+'/values/Test!';
+let s={name:'Google 시트',note:'',read:async()=>{let a=(await api(url+'A1:C16?valueRenderOption=FORMULA')).values||[],v=a.slice(1).map(x=>x[2]);if(JSON.stringify(make(validate(v)))!==JSON.stringify(a))throw Error('전용 시트의 제목 또는 항목이 변경되어 저장을 중지했습니다.');return v},write:v=>api(url+'C2:C16?valueInputOption=RAW',{values:v.map(x=>[x])},'PUT')};
+attached(s,await s.read());$('link').href='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(id)+'/edit';$('link').hidden=false}
+$('connect').onclick=()=>{
+let client_id=$('cid').value.trim();
+if(!/^\d+[-a-zA-Z0-9]*\.apps\.googleusercontent\.com$/.test(client_id))return say('웹 클라이언트 ID를 확인하세요.');
+if(!window.google?.accounts?.oauth2){let script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';lock(true);say('Google 로그인 준비 중…');script.onload=()=>{lock(false);say('준비 완료 · Google 연결 버튼을 한 번 더 누르세요.')};script.onerror=()=>{lock(false);say('Google 로그인 프로그램을 불러오지 못했습니다.')};document.head.append(script);return}
+lock(true);say('개인 Google 계정으로 승인해 주세요.');let current=++session;
+function fail(){if(current===session){lock(false);say('로그인을 완료하지 못했습니다. 팝업과 테스트 계정 등록을 확인하세요.')}}
+try{google.accounts.oauth2.initTokenClient({client_id,scope,include_granted_scopes:false,error_callback:fail,callback:r=>{if(current!==session)return;if(!r.access_token||r.error)return fail();token=r.access_token;lock(false);run(openSheet)}}).requestAccessToken({prompt:'select_account'})}catch{fail()}};
+show(initial());lock(false)
+</script></html>
